@@ -8,12 +8,19 @@
             "email": "cleber.recoliano@gmail.com"
         }
     ],
-    "keywords": ["session", "auth", "login", "csrf", "flash", "security"],
+    "keywords": [
+        "session",
+        "auth",
+        "login",
+        "csrf",
+        "flash",
+        "security"
+    ],
     "require": {
         "php": "^8.5"
     },
     "require-dev": {
-        "phpunit/phpunit": "^12.0"
+        "phpunit/phpunit": "^13.5"
     },
     "autoload": {
         "psr-4": {
