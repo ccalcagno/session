@@ -24,6 +24,8 @@ final class FlashBag
    */
   public function age(): void
   {
+    $this->assertAvailable();
+
     $_SESSION[self::STORAGE_KEY]['old'] = $_SESSION[self::STORAGE_KEY]['new'] ?? [];
     $_SESSION[self::STORAGE_KEY]['new'] = [];
   }
@@ -33,6 +35,8 @@ final class FlashBag
    */
   public function set(string $key, mixed $value): void
   {
+    $this->assertAvailable();
+
     $_SESSION[self::STORAGE_KEY]['new'][$key] = $value;
   }
 
@@ -41,6 +45,8 @@ final class FlashBag
    */
   public function add(string $key, mixed $value): void
   {
+    $this->assertAvailable();
+
     $new = &$_SESSION[self::STORAGE_KEY]['new'];
 
     if (array_key_exists($key, $new) && !is_array($new[$key])) {
@@ -58,6 +64,8 @@ final class FlashBag
    */
   public function has(string $key): bool
   {
+    $this->assertAvailable();
+
     return array_key_exists(
       $key,
       $_SESSION[self::STORAGE_KEY]['old']
@@ -69,6 +77,8 @@ final class FlashBag
    */
   public function get(string $key, mixed $default = null): mixed
   {
+    $this->assertAvailable();
+
     return $this->has($key)
       ? $_SESSION[self::STORAGE_KEY]['old'][$key]
       : $default;
@@ -79,6 +89,8 @@ final class FlashBag
    */
   public function forget(string $key): void
   {
+    $this->assertAvailable();
+
     unset($_SESSION[self::STORAGE_KEY]['old'][$key]);
   }
 
@@ -87,6 +99,8 @@ final class FlashBag
    */
   public function flush(): void
   {
+    $this->assertAvailable();
+
     $_SESSION[self::STORAGE_KEY] = [
       'old' => [],
       'new' => [],
@@ -98,6 +112,8 @@ final class FlashBag
    */
   public function reflash(): void
   {
+    $this->assertAvailable();
+
     $_SESSION[self::STORAGE_KEY]['new'] = array_merge(
       $_SESSION[self::STORAGE_KEY]['old'] ?? [],
       $_SESSION[self::STORAGE_KEY]['new'] ?? []
@@ -109,6 +125,8 @@ final class FlashBag
    */
   public function all(): array
   {
+    $this->assertAvailable();
+
     return $_SESSION[self::STORAGE_KEY]['old'] ?? [];
   }
 
@@ -171,5 +189,14 @@ final class FlashBag
   public function alerts(): array
   {
     return $this->get(self::ALERTS_KEY, []);
+  }
+
+  private function assertAvailable(): void
+  {
+    if (!is_array($_SESSION[self::STORAGE_KEY] ?? null)) {
+      throw new \LogicException(
+        'As mensagens flash não estão disponíveis: a sessão não foi iniciada ou já foi destruída.'
+      );
+    }
   }
 }

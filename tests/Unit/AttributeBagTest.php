@@ -182,4 +182,24 @@ final class AttributeBagTest extends TestCase
     self::assertNull($this->attributes->pull('user_id', 10));
     self::assertFalse($this->attributes->has('user_id'));
   }
+
+  public function testSetThrowsWhenSessionStorageIsGone(): void
+  {
+    $bag = new AttributeBag();
+    $_SESSION = [];
+
+    $this->expectException(\LogicException::class);
+
+    $bag->set('a', 1);
+  }
+
+  public function testHasThrowsWhenSessionStorageIsGone(): void
+  {
+    $bag = new AttributeBag();
+    $_SESSION = [];
+
+    $this->expectException(\LogicException::class);
+
+    $bag->has('a');
+  }
 }
