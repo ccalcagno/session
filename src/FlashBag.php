@@ -41,7 +41,16 @@ final class FlashBag
    */
   public function add(string $key, mixed $value): void
   {
-    $_SESSION[self::STORAGE_KEY]['new'][$key][] = $value;
+    $new = &$_SESSION[self::STORAGE_KEY]['new'];
+
+    if (array_key_exists($key, $new) && !is_array($new[$key])) {
+      throw new \UnexpectedValueException(
+        sprintf('Flash value "%s" must be an array to append items.', $key)
+      );
+    }
+
+    $new[$key] ??= [];
+    $new[$key][] = $value;
   }
 
   /**
@@ -49,7 +58,10 @@ final class FlashBag
    */
   public function has(string $key): bool
   {
-    return isset($_SESSION[self::STORAGE_KEY]['old'][$key]);
+    return array_key_exists(
+      $key,
+      $_SESSION[self::STORAGE_KEY]['old']
+    );
   }
 
   /**
@@ -57,7 +69,28 @@ final class FlashBag
    */
   public function get(string $key, mixed $default = null): mixed
   {
-    return $_SESSION[self::STORAGE_KEY]['old'][$key] ?? $default;
+    return $this->has($key)
+      ? $_SESSION[self::STORAGE_KEY]['old'][$key]
+      : $default;
+  }
+
+  /**
+   * Remove um dado flash da requisição atual.
+   */
+  public function forget(string $key): void
+  {
+    unset($_SESSION[self::STORAGE_KEY]['old'][$key]);
+  }
+
+  /**
+   * Remove todos os dados flash, mantendo a estrutura da sessão.
+   */
+  public function flush(): void
+  {
+    $_SESSION[self::STORAGE_KEY] = [
+      'old' => [],
+      'new' => [],
+    ];
   }
 
   /**
@@ -66,8 +99,8 @@ final class FlashBag
   public function reflash(): void
   {
     $_SESSION[self::STORAGE_KEY]['new'] = array_merge(
-      $_SESSION[self::STORAGE_KEY]['new'] ?? [],
-      $_SESSION[self::STORAGE_KEY]['old'] ?? []
+      $_SESSION[self::STORAGE_KEY]['old'] ?? [],
+      $_SESSION[self::STORAGE_KEY]['new'] ?? []
     );
   }
 

@@ -7,7 +7,7 @@ namespace CCalcagno\Session;
 final class FlashMessage
 {
   public function __construct(
-    public FlashMessageType $type,
-    public string $text,
+    public readonly FlashMessageType $type,
+    public readonly string $text,
   ) {}
 }
