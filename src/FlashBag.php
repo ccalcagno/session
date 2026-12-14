@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+/**
+ * Dados genéricos que vivem até a próxima requisição.
+ */
 final class FlashBag
 {
   private const STORAGE_KEY = '_flash';
-  private const ALERTS_KEY = '_alerts';
 
   public function __construct()
   {
@@ -51,7 +53,7 @@ final class FlashBag
 
     if (array_key_exists($key, $new) && !is_array($new[$key])) {
       throw new \UnexpectedValueException(
-        sprintf('Flash value "%s" must be an array to append items.', $key)
+        sprintf('O valor flash "%s" precisa ser um array para receber novos itens.', $key)
       );
     }
 
@@ -77,8 +79,6 @@ final class FlashBag
    */
   public function get(string $key, mixed $default = null): mixed
   {
-    $this->assertAvailable();
-
     return $this->has($key)
       ? $_SESSION[self::STORAGE_KEY]['old'][$key]
       : $default;
@@ -128,67 +128,6 @@ final class FlashBag
     $this->assertAvailable();
 
     return $_SESSION[self::STORAGE_KEY]['old'] ?? [];
-  }
-
-
-  public function setErrors(array $value): void
-  {
-    $this->set('errors', $value);
-  }
-
-  public function getErrors(): array
-  {
-    return $this->get('errors', []);
-  }
-
-  public function setOldInput(array $value): void
-  {
-    $this->set('old', $value);
-  }
-
-  public function getOldInput(): array
-  {
-    return $this->get('old', []);
-  }
-
-  private function alert(FlashMessageType $type, string $message): void
-  {
-    $this->add(self::ALERTS_KEY, new FlashMessage($type, $message));
-  }
-
-  public function success(string $message): void
-  {
-    $this->alert(FlashMessageType::Success, $message);
-  }
-
-  public function danger(string $message): void
-  {
-    $this->alert(FlashMessageType::Danger, $message);
-  }
-
-  public function warning(string $message): void
-  {
-    $this->alert(FlashMessageType::Warning, $message);
-  }
-
-  public function info(string $message): void
-  {
-    $this->alert(FlashMessageType::Info, $message);
-  }
-
-  public function hasAlerts(): bool
-  {
-    return !empty($_SESSION[self::STORAGE_KEY]['old'][self::ALERTS_KEY]);
-  }
-
-  /**
-   * Retorna a lista de alertas tipados da requisição atual.
-   *
-   * @return FlashMessage[]
-   */
-  public function alerts(): array
-  {
-    return $this->get(self::ALERTS_KEY, []);
   }
 
   private function assertAvailable(): void

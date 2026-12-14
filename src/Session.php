@@ -12,6 +12,10 @@ final class Session
 
   public readonly AttributeBag $attributes;
   public readonly FlashBag $flash;
+  public readonly AlertBag $alerts;
+  public readonly ErrorBag $errors;
+  public readonly OldInput $old;
+
   public readonly SessionConfig $config;
   public readonly CsrfManager $csrf;
 
@@ -27,7 +31,6 @@ final class Session
   }
 
   private function __clone() {}
-
 
   public static function start(SessionConfig $config): self
   {
@@ -60,6 +63,7 @@ final class Session
       }
     }
 
+    // session_save_path() devolve o caminho ANTERIOR (pode ser ''), só false indica falha.
     if ($config->savePath !== null && session_save_path($config->savePath) === false) {
       throw new \RuntimeException('Não foi possível configurar o diretório de armazenamento da sessão.');
     }
@@ -101,6 +105,12 @@ final class Session
       ?? throw new \LogicException('A sessão ainda não foi iniciada. Chame Session::start() no bootstrap.');
   }
 
+  /**
+   * Renova o identificador da sessão (use após login/logout de privilégio).
+   *
+   * Não renova o token CSRF. Após o login, chame também:
+   * $session->csrf->regenerate();
+   */
   public function regenerate(): void
   {
     if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -148,6 +158,9 @@ final class Session
     $this->attributes = new AttributeBag();
     $this->csrf = new CsrfManager($this->attributes);
     $this->flash = new FlashBag();
+    $this->alerts = new AlertBag($this->flash);
+    $this->errors = new ErrorBag($this->flash, $this->config->invalidClass);
+    $this->old = new OldInput($this->flash);
 
     $this->flash->age();
 
@@ -155,10 +168,7 @@ final class Session
     $_SESSION[self::CREATED_AT_KEY] ??= time();
 
     if ($this->config->bindUserAgent) {
-      $_SESSION[self::USER_AGENT_KEY] = hash(
-        'sha256',
-        (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')
-      );
+      $_SESSION[self::USER_AGENT_KEY] = $this->currentUserAgentHash();
     }
   }
 
@@ -168,12 +178,6 @@ final class Session
 
     $lastActivity = $_SESSION[self::LAST_ACTIVITY_KEY] ?? null;
     $createdAt = $_SESSION[self::CREATED_AT_KEY] ?? null;
-
-    $userAgentHash = $_SESSION[self::USER_AGENT_KEY] ?? null;
-    $currentUserAgentHash = hash(
-      'sha256',
-      (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')
-    );
 
     $idleExpired = $this->config->idleTimeout > 0 && (
       !is_int($lastActivity) ||
@@ -185,10 +189,14 @@ final class Session
       ($now - $createdAt) > $this->config->absoluteTimeout
     );
 
-    $userAgentChanged = $this->config->bindUserAgent && (
-      !is_string($userAgentHash) ||
-      !hash_equals($userAgentHash, $currentUserAgentHash)
-    );
+    $userAgentChanged = false;
+
+    if ($this->config->bindUserAgent) {
+      $storedHash = $_SESSION[self::USER_AGENT_KEY] ?? null;
+
+      $userAgentChanged = !is_string($storedHash)
+        || !hash_equals($storedHash, $this->currentUserAgentHash());
+    }
 
     if ($idleExpired || $absoluteExpired || $userAgentChanged) {
       $_SESSION = [];
@@ -197,5 +205,10 @@ final class Session
         throw new \RuntimeException('Falha ao renovar o identificador da sessão.');
       }
     }
+  }
+
+  private function currentUserAgentHash(): string
+  {
+    return hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
   }
 }

@@ -452,4 +452,24 @@ final class FlashBagTest extends TestCase
 
     $this->flash->add('messages', 'Segundo');
   }
+
+  public function testSetThrowsWhenSessionStorageIsGone(): void
+  {
+    $flash = new FlashBag();
+    $_SESSION = [];
+
+    $this->expectException(\LogicException::class);
+
+    $flash->set('a', 1);
+  }
+
+  public function testHasThrowsWhenSessionStorageIsGone(): void
+  {
+    $flash = new FlashBag();
+    $_SESSION = [];
+
+    $this->expectException(\LogicException::class);
+
+    $flash->has('a');
+  }
 }

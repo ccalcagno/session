@@ -19,12 +19,13 @@ final class SessionConfig
     public readonly int $absoluteTimeout = 28800,   // 8 h desde o login
     public readonly int $cookieLifetime = 0,        // 0 = cookie de sessão (fecha com o navegador)
     public readonly string $path = '/',
-    public readonly ?string $domain = null,
+    public readonly ?string $domain = null,         // null = só o host atual (recomendado)
     public readonly ?bool $secure = null,           // null = detecta HTTPS automaticamente
     public readonly bool $httpOnly = true,
     public readonly string $sameSite = 'Lax',       // Lax | Strict | None
     public readonly ?string $savePath = null,       // ideal: pasta fora do document root
     public readonly bool $bindUserAgent = true,     // invalida se o User-Agent mudar
+    public readonly string $invalidClass = 'is-invalid', // classe CSS de campo com erro (Bootstrap 5)
   ) {
     if (!preg_match('/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/', $name)) {
       throw new \InvalidArgumentException('Nome de sessão inválido.');
@@ -40,8 +41,38 @@ final class SessionConfig
       throw new \InvalidArgumentException('Path do cookie inválido.');
     }
 
-    if ($domain !== null && (strlen(ltrim($domain, '.')) > 253 || !preg_match('/^\.?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/D', $domain))) {
-      throw new \InvalidArgumentException('Domain do cookie inválido.');
+    if ($domain !== null) {
+      $host = ltrim($domain, '.');
+
+      if (
+        strlen($host) > 253
+        || !preg_match('/^\.?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/D', $domain)
+      ) {
+        throw new \InvalidArgumentException('Domain do cookie inválido.');
+      }
+
+      // Navegadores ignoram/rejeitam Domain com IP ou localhost: use null.
+      if (filter_var($host, FILTER_VALIDATE_IP) !== false || strtolower($host) === 'localhost') {
+        throw new \InvalidArgumentException('Domain do cookie não pode ser IP nem localhost: use null.');
+      }
+    }
+
+    $lowerName = strtolower($name);
+
+    if (str_starts_with($lowerName, '__host-')) {
+      if ($secure === false || $path !== '/' || $domain !== null) {
+        throw new \InvalidArgumentException(
+          'O prefixo __Host- exige secure ativo, path "/" e nenhum domain.'
+        );
+      }
+    } elseif (str_starts_with($lowerName, '__secure-') && $secure === false) {
+      throw new \InvalidArgumentException('O prefixo __Secure- exige cookie Secure.');
+    }
+
+    if (!preg_match('/^[A-Za-z0-9_-]+(?: [A-Za-z0-9_-]+)*$/D', $invalidClass)) {
+      throw new \InvalidArgumentException(
+        'invalidClass deve ter nomes de classe CSS (letras, números, _ e -) separados por espaço.'
+      );
     }
 
     if ($savePath !== null && (!is_dir($savePath) || !is_writable($savePath))) {
@@ -72,6 +103,15 @@ final class SessionConfig
 
     if ($this->sameSite === 'None' && !$secure) {
       throw new \LogicException('SameSite=None exige cookie Secure (HTTPS).');
+    }
+
+    $lowerName = strtolower($this->name);
+
+    if (
+      (str_starts_with($lowerName, '__host-') || str_starts_with($lowerName, '__secure-'))
+      && !$secure
+    ) {
+      throw new \LogicException('Cookies com prefixo __Host-/__Secure- exigem HTTPS.');
     }
 
     return [
