@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace CCalcagno\Session;
 
 /**
- * Configuração imutável da sessão. Os padrões já são seguros;
- * ajuste só o que precisar com with() ou fromEnv().
+ * Configuração imutável da sessão.
+ * Os padrões já são seguros; informe apenas o que precisar
+ * por meio dos argumentos do construtor.
  *
  * Em tempos (segundos), 0 = desativado.
  */
@@ -34,8 +35,13 @@ final class SessionConfig
     if ($idleTimeout < 0 || $absoluteTimeout < 0 || $cookieLifetime < 0) {
       throw new \InvalidArgumentException('Os tempos da sessão não podem ser negativos.');
     }
-    if ($path === '' || $path[0] !== '/') {
-      throw new \InvalidArgumentException('O path do cookie deve começar com "/".');
+
+    if ($path === '' || $path[0] !== '/' || preg_match('/[\x00-\x1F\x7F;]/', $path)) {
+      throw new \InvalidArgumentException('Path do cookie inválido.');
+    }
+
+    if ($domain !== null && (strlen(ltrim($domain, '.')) > 253 || !preg_match('/^\.?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/D', $domain))) {
+      throw new \InvalidArgumentException('Domain do cookie inválido.');
     }
 
     if ($savePath !== null && (!is_dir($savePath) || !is_writable($savePath))) {
@@ -46,34 +52,6 @@ final class SessionConfig
   public static function defaults(): self
   {
     return new self();
-  }
-
-  /**
-   * Lê SESSION_NAME, SESSION_IDLE_TIMEOUT, SESSION_ABSOLUTE_TIMEOUT,
-   * SESSION_SECURE (true|false|auto), SESSION_SAMESITE e SESSION_SAVE_PATH.
-   */
-  public static function fromEnv(array $env): self
-  {
-    $o = [];
-
-    if (isset($env['SESSION_NAME']))             $o['name'] = (string) $env['SESSION_NAME'];
-    if (isset($env['SESSION_IDLE_TIMEOUT']))     $o['idleTimeout'] = (int) $env['SESSION_IDLE_TIMEOUT'];
-    if (isset($env['SESSION_ABSOLUTE_TIMEOUT'])) $o['absoluteTimeout'] = (int) $env['SESSION_ABSOLUTE_TIMEOUT'];
-    if (isset($env['SESSION_SAMESITE']))         $o['sameSite'] = ucfirst(strtolower((string) $env['SESSION_SAMESITE']));
-    if (isset($env['SESSION_SAVE_PATH']))        $o['savePath'] = (string) $env['SESSION_SAVE_PATH'];
-    if (isset($env['SESSION_SECURE'])) {
-      $o['secure'] = strtolower((string) $env['SESSION_SECURE']) === 'auto'
-        ? null
-        : filter_var($env['SESSION_SECURE'], FILTER_VALIDATE_BOOLEAN);
-    }
-
-    return new self(...$o);
-  }
-
-  /** Devolve uma cópia alterada: $config->with(idleTimeout: 900, sameSite: 'Strict') */
-  public function with(mixed ...$overrides): self
-  {
-    return new self(...[...get_object_vars($this), ...$overrides]);
   }
 
   public function isSecure(): bool

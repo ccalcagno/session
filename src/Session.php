@@ -13,6 +13,7 @@ final class Session
   public readonly AttributeBag $attributes;
   public readonly FlashBag $flash;
   public readonly SessionConfig $config;
+  public readonly CsrfManager $csrf;
 
   private const LAST_ACTIVITY_KEY = '_last_activity';
   private const CREATED_AT_KEY = '_created_at';
@@ -27,10 +28,11 @@ final class Session
 
   private function __clone() {}
 
+
   public static function start(SessionConfig $config): self
   {
     if (self::$instance !== null) {
-      throw new \LogicException('A sessão já foi iniciada. Use Session::instance() para obtê-la;');
+      throw new \LogicException('A sessão já foi iniciada. Use Session::instance() para obtê-la.');
     }
 
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -41,28 +43,54 @@ final class Session
       throw new \RuntimeException("Não é possível iniciar a sessão: saída enviada em {$file}:{$line}.");
     }
 
-    ini_set('session.use_strict_mode', '1');   // recusa IDs que o servidor não criou
-    ini_set('session.use_cookies', '1');
-    ini_set('session.use_only_cookies', '1');  // nunca aceita ID pela URL
-    ini_set('session.use_trans_sid', '0');
+    $settings = [
+      'session.use_strict_mode' => '1',
+      'session.use_cookies' => '1',
+      'session.use_only_cookies' => '1',
+      'session.use_trans_sid' => '0',
+    ];
 
     if ($config->idleTimeout > 0) {
-      ini_set('session.gc_maxlifetime', (string) $config->idleTimeout);
+      $settings['session.gc_maxlifetime'] = (string) $config->idleTimeout;
     }
 
-    if ($config->savePath !== null) {
-      session_save_path($config->savePath);
+    foreach ($settings as $setting => $value) {
+      if (ini_set($setting, $value) === false) {
+        throw new \RuntimeException("Não foi possível configurar {$setting}.");
+      }
     }
 
-    session_name($config->name);
-    session_set_cookie_params($config->cookieParams());
+    if ($config->savePath !== null && !session_save_path($config->savePath)) {
+      throw new \RuntimeException('Não foi possível configurar o diretório de armazenamento da sessão.');
+    }
+
+    if (!session_name($config->name)) {
+      throw new \RuntimeException('Não foi possível configurar o nome da sessão.');
+    }
+
+    if (!session_set_cookie_params($config->cookieParams())) {
+      throw new \RuntimeException('Não foi possível configurar os parâmetros do cookie.');
+    }
 
     if (!session_start()) {
       throw new \RuntimeException('Falha ao iniciar a sessão.');
     }
 
     $session = new self($config);
-    $session->boot();
+
+    try {
+      $session->boot();
+    } catch (\Throwable $exception) {
+      $_SESSION = [];
+
+      if (session_status() === PHP_SESSION_ACTIVE) {
+        session_destroy();
+      }
+
+      session_id('');
+
+      throw $exception;
+    }
 
     return self::$instance = $session;
   }
@@ -104,13 +132,13 @@ final class Session
       throw new \RuntimeException('Falha ao destruir a sessão.');
     }
 
-    if (!setcookie($this->config->name, '', $cookieParams)) {
-      throw new \RuntimeException('Falha ao remover o cookie da sessão.');
-    }
-
     session_id('');
 
     self::$instance = null;
+
+    if (!setcookie($this->config->name, '', $cookieParams)) {
+      throw new \RuntimeException('Falha ao remover o cookie da sessão.');
+    }
   }
 
   private function boot(): void
@@ -118,6 +146,7 @@ final class Session
     $this->validateTimeouts();
 
     $this->attributes = new AttributeBag();
+    $this->csrf = new CsrfManager($this->attributes);
     $this->flash = new FlashBag();
 
     $this->flash->age();

@@ -71,8 +71,41 @@ final class SessionDestroyCookieTest extends TestCase
             savePath: {$savePath},
         );
 
-        Session::start(\$config);
-        Session::instance()->destroy();
+        \$session = Session::start(\$config);
+
+        \$action = \$_GET['action'] ?? 'destroy';
+
+        if (\$action === 'destroy_after_output') {
+            \$session->attributes->set('user_id', 123);
+
+            echo 'output';
+
+            while (ob_get_level() > 0) {
+                ob_end_flush();
+            }
+
+            flush();
+
+            try {
+                \$session->destroy();
+
+                echo json_encode([
+                    'destroyed' => true,
+                ]);
+            } catch (RuntimeException \$exception) {
+                echo json_encode([
+                    'exception' => get_class(\$exception),
+                    'message' => \$exception->getMessage(),
+                    'session_active' => session_status() === PHP_SESSION_ACTIVE,
+                    'user_id' => \$session->attributes->get('user_id'),
+                    'instance_valid' => Session::instance() === \$session,
+                ]);
+            }
+
+            exit;
+        }
+
+        \$session->destroy();
 
         echo 'destroyed';
         PHP;
@@ -85,6 +118,8 @@ final class SessionDestroyCookieTest extends TestCase
     $this->server = proc_open(
       [
         PHP_BINARY,
+        '-d',
+        'output_buffering=0',
         '-S',
         $this->address,
         '-t',
@@ -185,6 +220,46 @@ final class SessionDestroyCookieTest extends TestCase
     );
   }
 
+  public function testDestroyThrowsWhenHeadersHaveBeenSent(): void
+  {
+    $context = stream_context_create([
+      'http' => [
+        'ignore_errors' => true,
+        'timeout' => 5,
+      ],
+    ]);
+
+    $response = file_get_contents(
+      'http://' . $this->address . '/?action=destroy_after_output',
+      false,
+      $context
+    );
+
+    self::assertIsString($response);
+
+    self::assertStringStartsWith('output', $response);
+
+    $json = substr($response, strlen('output'));
+
+    $result = json_decode(
+      $json,
+      true,
+      512,
+      JSON_THROW_ON_ERROR
+    );
+
+    self::assertSame(\RuntimeException::class, $result['exception']);
+
+    self::assertStringContainsString(
+      'Não é possível destruir a sessão: saída enviada em',
+      $result['message']
+    );
+
+    self::assertTrue($result['session_active']);
+    self::assertSame(123, $result['user_id']);
+    self::assertTrue($result['instance_valid']);
+  }
+
   private function waitForServer(): void
   {
     $deadline = microtime(true) + 5;
@@ -207,10 +282,5 @@ final class SessionDestroyCookieTest extends TestCase
     } while (microtime(true) < $deadline);
 
     self::fail('O servidor PHP não iniciou dentro do tempo esperado.');
-  }
-
-  public function testDestroyThrowsWhenHeadersHaveBeenSent(): void
-  {
-    // Este cenário será executado por uma rota HTTP específica.
   }
 }
