@@ -4,30 +4,43 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
-use CCalcagno\Session\Concerns\HasAttributes;
-use CCalcagno\Session\Flash\AlertBag;
-use CCalcagno\Session\Flash\FlashBag;
-use CCalcagno\Session\Storage\AttributeBag;
+use CCalcagno\Session\Alert\AlertBag;
+use CCalcagno\Session\Config\PresentationConfig;
+use CCalcagno\Session\Config\SessionConfig;
+use CCalcagno\Session\Form\ErrorBag;
+use CCalcagno\Session\Form\OldInput;
+use CCalcagno\Session\Security\Authenticator;
+use CCalcagno\Session\Security\CsrfManager;
+use CCalcagno\Session\Security\SessionCookie;
+use CCalcagno\Session\Security\SessionLifetime;
+use CCalcagno\Session\Storage\AttributeStorage;
+use CCalcagno\Session\Storage\FlashStorage;
+use CCalcagno\Session\Traits\HasAttributes;
 
+/**
+ * Ciclo de vida da sessão: cria, valida, renova e encerra a sessão PHP.
+ *
+ * Os componentes (atributos, mensagens, erros, CSRF e login) ficam em suas
+ * próprias classes; Session apenas os monta sobre a mesma sessão.
+ */
 final class Session
 {
     use HasAttributes;
 
-    public readonly AttributeBag $attributes;
-    public readonly FlashBag $flash;
+    public readonly AttributeStorage $attributes;
+    public readonly FlashStorage $flash;
     public readonly AlertBag $alerts;
     public readonly ErrorBag $errors;
     public readonly OldInput $old;
     public readonly CsrfManager $csrf;
+    public readonly Authenticator $auth;
 
     public readonly SessionConfig $config;
     public readonly PresentationConfig $presentation;
 
-    private const LAST_ACTIVITY_KEY = '_last_activity';
-    private const CREATED_AT_KEY = '_created_at';
-    private const USER_AGENT_KEY = '_user_agent_hash';
-
     private static ?self $instance = null;
+
+    private readonly SessionLifetime $lifetime;
 
     private function __construct(
         SessionConfig $config,
@@ -35,13 +48,20 @@ final class Session
     ) {
         $this->config = $config;
         $this->presentation = $presentation;
+        $this->lifetime = new SessionLifetime($config);
     }
 
     private function __clone() {}
 
+    /**
+     * Inicia a sessão desta requisição.
+     *
+     * @throws \LogicException   se a sessão já tiver sido iniciada
+     * @throws \RuntimeException se o PHP não conseguir iniciar a sessão
+     */
     public static function start(
-        SessionConfig $config,
-        PresentationConfig $presentation
+        SessionConfig $config = new SessionConfig(),
+        PresentationConfig $presentation = new PresentationConfig()
     ): self {
         if (self::$instance !== null) {
             throw new \LogicException(
@@ -80,6 +100,12 @@ final class Session
             }
         }
 
+        if ($config->savePath !== null && (!is_dir($config->savePath) || !is_writable($config->savePath))) {
+            throw new \RuntimeException(
+                'savePath da sessão não existe ou não é gravável.'
+            );
+        }
+
         // session_save_path() devolve o caminho ANTERIOR (pode ser ''), só false indica falha.
         if (
             $config->savePath !== null
@@ -90,13 +116,14 @@ final class Session
             );
         }
 
-        if (!session_name($config->name)) {
+        // session_name() devolve o nome ANTERIOR, só false indica falha.
+        if (session_name($config->name) === false) {
             throw new \RuntimeException(
                 'Não foi possível configurar o nome da sessão.'
             );
         }
 
-        if (!session_set_cookie_params($config->cookieParams())) {
+        if (!session_set_cookie_params((new SessionCookie($config))->params())) {
             throw new \RuntimeException(
                 'Não foi possível configurar os parâmetros do cookie.'
             );
@@ -125,6 +152,11 @@ final class Session
         return self::$instance = $session;
     }
 
+    /**
+     * Sessão iniciada nesta requisição.
+     *
+     * @throws \LogicException se Session::start() ainda não tiver sido chamado
+     */
     public static function instance(): self
     {
         return self::$instance
@@ -154,6 +186,12 @@ final class Session
         }
     }
 
+    /**
+     * Encerra a sessão: apaga os dados e expira o cookie no navegador.
+     *
+     * @throws \LogicException   se a sessão não estiver ativa
+     * @throws \RuntimeException se os headers já tiverem sido enviados
+     */
     public function destroy(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -168,7 +206,7 @@ final class Session
             );
         }
 
-        $cookieParams = $this->config->expiredCookieParams();
+        $cookieParams = (new SessionCookie($this->config))->expiredParams();
 
         $_SESSION = [];
 
@@ -187,66 +225,40 @@ final class Session
         }
     }
 
+    /**
+     * Monta os componentes sobre a sessão já validada.
+     */
     private function boot(): void
     {
         $this->validateTimeouts();
 
-        $this->attributes = new AttributeBag();
+        $this->attributes = new AttributeStorage();
         $this->csrf = new CsrfManager($this->attributes);
-        $this->flash = new FlashBag();
+        $this->flash = new FlashStorage();
         $this->alerts = new AlertBag($this->flash, $this->presentation);
         $this->errors = new ErrorBag($this->flash, $this->presentation);
         $this->old = new OldInput($this->flash);
+        $this->auth = new Authenticator(
+            $this->attributes,
+            $this->csrf,
+            $this->config,
+            $this->regenerate(...),
+        );
 
         $this->flash->age();
 
-        $_SESSION[self::LAST_ACTIVITY_KEY] = time();
-        $_SESSION[self::CREATED_AT_KEY] ??= time();
-
-        if ($this->config->bindUserAgent) {
-            $_SESSION[self::USER_AGENT_KEY] = $this->currentUserAgentHash();
-        }
+        $_SESSION = $this->lifetime->touch($_SESSION, time(), SessionLifetime::userAgentHash());
     }
 
+    /**
+     * Descarta a sessão se a política de validade (SessionLifetime) a considerar expirada.
+     */
     private function validateTimeouts(): void
     {
-        $now = time();
-
-        $lastActivity = $_SESSION[self::LAST_ACTIVITY_KEY] ?? null;
-        $createdAt = $_SESSION[self::CREATED_AT_KEY] ?? null;
-
-        $idleExpired = $this->config->idleTimeout > 0 && (
-            !is_int($lastActivity)
-            || ($now - $lastActivity) > $this->config->idleTimeout
-        );
-
-        $absoluteExpired = $this->config->absoluteTimeout > 0 && (
-            !is_int($createdAt)
-            || ($now - $createdAt) > $this->config->absoluteTimeout
-        );
-
-        $userAgentChanged = false;
-
-        if ($this->config->bindUserAgent) {
-            $storedHash = $_SESSION[self::USER_AGENT_KEY] ?? null;
-
-            $userAgentChanged = !is_string($storedHash)
-                || !hash_equals($storedHash, $this->currentUserAgentHash());
-        }
-
-        if ($idleExpired || $absoluteExpired || $userAgentChanged) {
+        if ($this->lifetime->isExpired($_SESSION, time(), SessionLifetime::userAgentHash())) {
             $_SESSION = [];
 
-            if (!session_regenerate_id(true)) {
-                throw new \RuntimeException(
-                    'Falha ao renovar o identificador da sessão.'
-                );
-            }
+            $this->regenerate();
         }
-    }
-
-    private function currentUserAgentHash(): string
-    {
-        return hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
     }
 }

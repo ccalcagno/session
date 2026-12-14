@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session\Flash;
+namespace CCalcagno\Session\Storage;
 
 /**
  * Dados genéricos que vivem até a próxima requisição.
  */
-final class FlashBag
+final class FlashStorage
 {
     private const STORAGE_KEY = '_flash';
 
@@ -44,6 +44,8 @@ final class FlashBag
 
     /**
      * Adiciona um item a um array flash para a PRÓXIMA requisição.
+     *
+     * @throws \UnexpectedValueException se a chave já tiver um valor que não é array
      */
     public function add(string $key, mixed $value): void
     {
@@ -125,6 +127,8 @@ final class FlashBag
 
     /**
      * Retorna todos os dados flash disponíveis na requisição atual.
+     *
+     * @return array<string, mixed>
      */
     public function all(): array
     {

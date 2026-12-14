@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Config;
 
-use CCalcagno\Session\Flash\AlertType;
+use CCalcagno\Session\Alert\AlertType;
 
 /**
  * Configurações de apresentação dos componentes da sessão.
@@ -12,9 +12,9 @@ use CCalcagno\Session\Flash\AlertType;
 final class PresentationConfig
 {
     public function __construct(
-        public readonly string $invalidFieldClass,
-        private readonly string $alertPrefix,
-        private readonly string $toastPrefix,
+        public readonly string $invalidFieldClass = 'is-invalid',
+        private readonly string $alertPrefix = 'alert alert-',
+        private readonly string $toastPrefix = 'toast text-bg-',
     ) {}
 
     public function alertClass(AlertType $type): string

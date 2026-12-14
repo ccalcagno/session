@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Security;
 
-use CCalcagno\Session\Storage\AttributeBag;
+use CCalcagno\Session\Storage\AttributeStorage;
 
+/**
+ * Token CSRF guardado na sessão, para proteger formulários contra requisições forjadas.
+ */
 final class CsrfManager
 {
     private const TOKEN_KEY = '_csrf_token';
 
     public function __construct(
-        private readonly AttributeBag $attributes
+        private readonly AttributeStorage $attributes
     ) {}
 
     public function token(): string

@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session\Flash;
+namespace CCalcagno\Session\Alert;
 
+/**
+ * Um alerta exibido na próxima requisição.
+ */
 final class Alert
 {
     public function __construct(

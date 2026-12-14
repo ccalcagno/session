@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session\Flash;
+namespace CCalcagno\Session\Alert;
 
-use CCalcagno\Session\PresentationConfig;
+use CCalcagno\Session\Config\PresentationConfig;
+use CCalcagno\Session\Storage\FlashStorage;
 
 /**
  * Alertas tipados (sucesso, erro, aviso...), mantidos via flash.
@@ -14,7 +15,7 @@ final class AlertBag
     private const KEY = '_alerts';
 
     public function __construct(
-        private readonly FlashBag $flash,
+        private readonly FlashStorage $flash,
         private readonly PresentationConfig $presentation,
     ) {}
 
@@ -51,13 +52,19 @@ final class AlertBag
     /**
      * Alertas da requisição atual.
      *
-     * @return FlashMessage[]
+     * @return list<Alert>
      */
     public function all(): array
     {
         $alerts = $this->flash->get(self::KEY, []);
 
-        return is_array($alerts) ? $alerts : [];
+        if (!is_array($alerts)) {
+            return [];
+        }
+
+        return array_values(
+            array_filter($alerts, static fn(mixed $alert): bool => $alert instanceof Alert)
+        );
     }
 
     private function push(AlertType $type, string $message): void

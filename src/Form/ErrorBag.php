@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Form;
 
-use CCalcagno\Session\Flash\FlashBag;
+use CCalcagno\Session\Config\PresentationConfig;
+use CCalcagno\Session\Storage\FlashStorage;
 
 /**
  * Erros de validação por campo, mantidos via flash (vivem até a próxima requisição).
@@ -14,7 +15,7 @@ final class ErrorBag
     private const KEY = '_errors';
 
     public function __construct(
-        private readonly FlashBag $flash,
+        private readonly FlashStorage $flash,
         private readonly PresentationConfig $presentation,
     ) {}
 

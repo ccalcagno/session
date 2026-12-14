@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session\Flash;
+namespace CCalcagno\Session\Alert;
 
+/**
+ * Tipos de alerta disponíveis.
+ */
 enum AlertType: string
 {
     case Primary = 'primary';

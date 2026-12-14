@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Form;
 
-use CCalcagno\Session\Flash\FlashBag;
+use CCalcagno\Session\Storage\FlashStorage;
 
 /**
  * Valores enviados no formulário anterior, mantidos via flash.
@@ -14,14 +14,14 @@ final class OldInput
     private const KEY = '_old_input';
 
     public function __construct(
-        private readonly FlashBag $flash
+        private readonly FlashStorage $flash
     ) {}
 
     /**
      * Guarda os dados para a PRÓXIMA requisição, sem os campos sensíveis.
      *
      * @param array<string, mixed> $input
-     * @param list<string> $except campos que nunca devem voltar ao formulário
+     * @param list<string>         $except campos que nunca devem voltar ao formulário
      */
     public function set(
         array $input,

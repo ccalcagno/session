@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session\Concerns;
+namespace CCalcagno\Session\Traits;
 
-use CCalcagno\Session\AttributeBag;
+use CCalcagno\Session\Storage\AttributeStorage;
 
 /**
- * @property-read AttributeBag $attributes
+ * Atalhos para os atributos da sessão, usados diretamente em Session.
+ *
+ * @property-read AttributeStorage $attributes
  */
 trait HasAttributes
 {
