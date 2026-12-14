@@ -105,4 +105,15 @@ final class SessionConfig
       'samesite' => $this->sameSite,
     ];
   }
+
+  public function expiredCookieParams(): array
+  {
+    $params = $this->cookieParams();
+
+    unset($params['lifetime']);
+
+    $params['expires'] = time() - 1;
+
+    return $params;
+  }
 }
