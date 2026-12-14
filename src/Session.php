@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+use CCalcagno\Session\Concerns\HasAttributes;
+
 final class Session
 {
+  use HasAttributes;
+
+  public readonly AttributeBag $attributes;
   public readonly FlashBag $flash;
   public readonly SessionConfig $config;
 
@@ -66,45 +71,8 @@ final class Session
 
   private function boot(): void
   {
+    $this->attributes = new AttributeBag();
     $this->flash = new FlashBag();
     $this->flash->age();
-  }
-
-  public function set(string $key, mixed $value): void
-  {
-    $_SESSION[$key] = $value;
-  }
-
-  public function get(string $key, mixed $default = null): mixed
-  {
-    return $_SESSION[$key] ?? $default;
-  }
-
-  public function has(string $key): bool
-  {
-    return array_key_exists($key, $_SESSION);
-  }
-
-  public function pull(string $key, mixed $default = null): mixed
-  {
-    $value = $this->get($key, $default);
-    unset($_SESSION[$key]);
-    return $value;
-  }
-
-  public function forget(string $key): void
-  {
-    unset($_SESSION[$key]);
-  }
-
-  public function all(): array
-  {
-    return $_SESSION;
-  }
-
-  public function clear(): static
-  {
-    $_SESSION = [];
-    return $this;
   }
 }
