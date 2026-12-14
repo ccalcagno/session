@@ -2,6 +2,7 @@
     "name": "ccalcagno/session",
     "description": "Sessão PHP segura e orientada a objetos: login, atributos, mensagens flash, CSRF e validação de expiração.",
     "type": "library",
+    "license": "MIT",
     "authors": [
         {
             "name": "Cleber Calcagno",
