@@ -60,7 +60,7 @@ final class Session
       }
     }
 
-    if ($config->savePath !== null && !session_save_path($config->savePath)) {
+    if ($config->savePath !== null && session_save_path($config->savePath) === false) {
       throw new \RuntimeException('Não foi possível configurar o diretório de armazenamento da sessão.');
     }
 
