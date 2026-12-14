@@ -90,6 +90,11 @@ Novos componentes deverão seguir a mesma diretriz: cada classe deve ter uma res
 - [x] Possibilidade de iniciar uma nova sessão após a destruição.
 - [ ] Revisão final do ciclo de vida e dos casos de falha.
 
+### Correções pendentes
+
+- [ ] `session_save_path()` devolve o valor anterior: comparar com `=== false` em vez de `!`.
+- [ ] Bloquear o uso de `Session` e dos bags após `destroy()`.
+
 ## Fase 3 — AttributeBag e FlashBag
 
 **Status: Concluída**
@@ -114,27 +119,30 @@ Novos componentes deverão seguir a mesma diretriz: cada classe deve ter uma res
 
 ## Fase 4 — Segurança e CSRF
 
-**Status: Iniciada**
+**Status: Em andamento**
 
 ### CsrfManager
 
 Criar um componente independente, sem transferir a responsabilidade de CSRF para a classe `Session`.
 
-- [ ] Criar `src/CsrfManager.php`.
-- [ ] Receber `AttributeBag` por injeção de dependência.
-- [ ] Gerar tokens criptograficamente seguros.
-- [ ] Armazenar tokens na sessão.
-- [ ] Recuperar o token atual.
-- [ ] Regenerar tokens.
-- [ ] Validar tokens recebidos com `hash_equals()`.
-- [ ] Tratar ausência de token armazenado.
+- [x] Criar `src/CsrfManager.php`.
+- [x] Receber `AttributeBag` por injeção de dependência.
+- [x] Gerar tokens criptograficamente seguros.
+- [x] Armazenar tokens na sessão.
+- [x] Recuperar o token atual.
+- [x] Regenerar tokens.
+- [x] Validar tokens recebidos com `hash_equals()`.
+- [x] Tratar ausência de token armazenado.
+- [ ] Aceitar `?string` em `validate()` (valor `null` vindo de `$_POST`).
+- [ ] Testes unitários do `CsrfManager`.
 
 ### Integração com Session
 
-- [ ] Criar propriedade pública e readonly `Session::$csrf`.
-- [ ] Inicializar `CsrfManager` no método `boot()`.
-- [ ] Utilizar o `AttributeBag` já existente.
-- [ ] Manter a classe `Session` sem lógica própria de CSRF.
+- [x] Criar propriedade pública e readonly `Session::$csrf`.
+- [x] Inicializar `CsrfManager` no método `boot()`.
+- [x] Utilizar o `AttributeBag` já existente.
+- [x] Manter a classe `Session` sem lógica própria de CSRF.
+- [ ] Teste de integração: token renovado quando a sessão expira.
 
 ### Revisões adicionais de segurança
 
@@ -270,9 +278,9 @@ Criar exemplos práticos de integração com aplicações PHP.
 - 219 assertions.
 - Todos aprovados.
 
-**Último ponto de desenvolvimento:** início da Fase 4, com definição da arquitetura do `CsrfManager`.
+**Último ponto de desenvolvimento:** `CsrfManager` e `Session::$csrf` implementados (commit "CSRF"), ainda sem testes.
 
-**Próxima atividade:** implementar `CsrfManager`, integrá-lo à propriedade `Session::$csrf` e continuar a evolução da biblioteca.
+**Próxima atividade:** testes do `CsrfManager`, `validate(?string)` e correções pendentes da Fase 2.
 
 # Processo de desenvolvimento
 
