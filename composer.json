@@ -1,0 +1,19 @@
+{
+  "name": "ccalcagno/session",
+  "authors": [
+    {
+      "name": "Cleber Calcagno",
+      "email": "cleber.recoliano@gmail.com"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "CCalcagno\\Session\\": "src/"
+    }
+  },
+  "autoload-dev": {},
+  "require": {
+    "php": "^8.5"
+  },
+  "require-dev": {}
+}
