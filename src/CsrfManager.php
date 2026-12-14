@@ -6,42 +6,42 @@ namespace CCalcagno\Session;
 
 final class CsrfManager
 {
-  private const TOKEN_KEY = '_csrf_token';
+    private const TOKEN_KEY = '_csrf_token';
 
-  public function __construct(
-    private readonly AttributeBag $attributes
-  ) {}
+    public function __construct(
+        private readonly AttributeBag $attributes
+    ) {}
 
-  public function token(): string
-  {
-    $token = $this->attributes->get(self::TOKEN_KEY);
+    public function token(): string
+    {
+        $token = $this->attributes->get(self::TOKEN_KEY);
 
-    if (!is_string($token) || $token === '') {
-      return $this->regenerate();
+        if (!is_string($token) || $token === '') {
+            return $this->regenerate();
+        }
+
+        return $token;
     }
 
-    return $token;
-  }
+    public function regenerate(): string
+    {
+        $token = bin2hex(random_bytes(32));
 
-  public function regenerate(): string
-  {
-    $token = bin2hex(random_bytes(32));
+        $this->attributes->set(self::TOKEN_KEY, $token);
 
-    $this->attributes->set(self::TOKEN_KEY, $token);
-
-    return $token;
-  }
-
-  public function validate(?string $token): bool
-  {
-    if ($token === null || $token === '') {
-      return false;
+        return $token;
     }
 
-    $currentToken = $this->attributes->get(self::TOKEN_KEY);
+    public function validate(?string $token): bool
+    {
+        if ($token === null || $token === '') {
+            return false;
+        }
 
-    return is_string($currentToken)
-      && $currentToken !== ''
-      && hash_equals($currentToken, $token);
-  }
+        $currentToken = $this->attributes->get(self::TOKEN_KEY);
+
+        return is_string($currentToken)
+            && $currentToken !== ''
+            && hash_equals($currentToken, $token);
+    }
 }
