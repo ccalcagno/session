@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+use CCalcagno\Session\Flash\FlashBag;
+
 /**
  * Erros de validação por campo, mantidos via flash (vivem até a próxima requisição).
  */

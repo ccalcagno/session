@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Flash;
+
+use CCalcagno\Session\PresentationConfig;
 
 /**
  * Alertas tipados (sucesso, erro, aviso...), mantidos via flash.
@@ -18,27 +20,27 @@ final class AlertBag
 
     public function primary(string $message): void
     {
-        $this->push(FlashMessageType::Primary, $message);
+        $this->push(AlertType::Primary, $message);
     }
 
     public function success(string $message): void
     {
-        $this->push(FlashMessageType::Success, $message);
+        $this->push(AlertType::Success, $message);
     }
 
     public function danger(string $message): void
     {
-        $this->push(FlashMessageType::Danger, $message);
+        $this->push(AlertType::Danger, $message);
     }
 
     public function warning(string $message): void
     {
-        $this->push(FlashMessageType::Warning, $message);
+        $this->push(AlertType::Warning, $message);
     }
 
     public function info(string $message): void
     {
-        $this->push(FlashMessageType::Info, $message);
+        $this->push(AlertType::Info, $message);
     }
 
     public function any(): bool
@@ -58,11 +60,11 @@ final class AlertBag
         return is_array($alerts) ? $alerts : [];
     }
 
-    private function push(FlashMessageType $type, string $message): void
+    private function push(AlertType $type, string $message): void
     {
         $this->flash->add(
             self::KEY,
-            new FlashMessage(
+            new Alert(
                 $type,
                 $message,
                 $this->presentation->alertClass($type),

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Flash;
 
 /**
  * Dados genéricos que vivem até a próxima requisição.

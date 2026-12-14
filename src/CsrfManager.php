@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+use CCalcagno\Session\Storage\AttributeBag;
+
 final class CsrfManager
 {
     private const TOKEN_KEY = '_csrf_token';

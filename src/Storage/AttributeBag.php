@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Storage;
 
 /**
  * Dados que ficam na sessão até serem removidos

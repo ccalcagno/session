@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+use CCalcagno\Session\Flash\FlashBag;
+
 /**
  * Valores enviados no formulário anterior, mantidos via flash.
  */

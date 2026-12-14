@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Flash;
 
-final class FlashMessage
+final class Alert
 {
     public function __construct(
-        public readonly FlashMessageType $type,
+        public readonly AlertType $type,
         public readonly string $text,
         public readonly string $class = '',
     ) {}

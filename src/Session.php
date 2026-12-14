@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace CCalcagno\Session;
 
 use CCalcagno\Session\Concerns\HasAttributes;
+use CCalcagno\Session\Flash\AlertBag;
+use CCalcagno\Session\Flash\FlashBag;
+use CCalcagno\Session\Storage\AttributeBag;
 
 final class Session
 {

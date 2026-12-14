@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CCalcagno\Session;
 
+use CCalcagno\Session\Flash\AlertType;
+
 /**
  * Configurações de apresentação dos componentes da sessão.
  */
@@ -15,12 +17,12 @@ final class PresentationConfig
         private readonly string $toastPrefix,
     ) {}
 
-    public function alertClass(FlashMessageType $type): string
+    public function alertClass(AlertType $type): string
     {
         return $this->alertPrefix . $type->value;
     }
 
-    public function toastClass(FlashMessageType $type): string
+    public function toastClass(AlertType $type): string
     {
         return $this->toastPrefix . $type->value;
     }

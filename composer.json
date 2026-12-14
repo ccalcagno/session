@@ -1,28 +1,22 @@
 {
-  "name": "ccalcagno/session",
-  "authors": [
-    {
-      "name": "Cleber Calcagno",
-      "email": "cleber.recoliano@gmail.com"
-    }
-  ],
-  "scripts": {
-    "test": "phpunit"
-  },
-  "autoload": {
-    "psr-4": {
-      "CCalcagno\\Session\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "CCalcagno\\Session\\Tests\\": "tests/"
-    }
-  },
-  "require": {
-    "php": "^8.5"
-  },
-  "require-dev": {
-    "phpunit/phpunit": "^13.5"
-  }
+    "name": "ccalcagno/session",
+    "authors": [
+        {
+            "name": "Cleber Calcagno",
+            "email": "cleber.recoliano@gmail.com"
+        }
+    ],
+    "scripts": {
+        "test": "phpunit"
+    },
+    "autoload": {
+        "psr-4": {
+            "CCalcagno\\Session\\": "src/"
+        }
+    },
+    "autoload-dev": {},
+    "require": {
+        "php": "^8.5"
+    },
+    "require-dev": {}
 }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CCalcagno\Session;
+namespace CCalcagno\Session\Flash;
 
-enum FlashMessageType: string
+enum AlertType: string
 {
     case Primary = 'primary';
     case Success = 'success';
