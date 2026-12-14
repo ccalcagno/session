@@ -32,8 +32,12 @@ final class CsrfManager
     return $token;
   }
 
-  public function validate(string $token): bool
+  public function validate(?string $token): bool
   {
+    if ($token === null || $token === '') {
+      return false;
+    }
+
     $currentToken = $this->attributes->get(self::TOKEN_KEY);
 
     return is_string($currentToken)
